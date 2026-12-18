@@ -554,6 +554,19 @@ in
     };
   };
 
+  # During switch-to-configuration, stopping a container makes systemd-nspawn
+  # talk to systemd-machined, which D-Bus-activates the service while its socket
+  # is stopped. When the socket is started later, systemd refuses with
+  # "Socket service systemd-machined.service already active", failing the deploy.
+  # Requiring the socket from the service keeps the two in sync.
+  systemd.units."systemd-machined.service" = {
+    overrideStrategy = "asDropin";
+    text = ''
+      [Unit]
+      Requires=systemd-machined.socket
+    '';
+  };
+
   # --- SCHEDULED JOBS ---
   systemd.services.weekly-reboot = {
     description = "Weekly reboot: e.g. Applies kernel update & clears tmpfs files (impermanence)";
